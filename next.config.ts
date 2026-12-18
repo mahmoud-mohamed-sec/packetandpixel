@@ -14,6 +14,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Lets teammates open the dev server through a temporary tunnel link.
+  allowedDevOrigins: ["*.trycloudflare.com"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

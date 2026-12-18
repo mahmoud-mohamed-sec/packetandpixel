@@ -11,6 +11,9 @@ const patterns: Record<string, number[]> = {
   defensive: [1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1],
   networking: [1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0],
   web: [0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 1],
+  ai: [1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0],
+  programming: [0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1],
+  android: [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0],
 };
 
 export function CourseCover({ track, coverFileId }: { track: string; coverFileId?: string | null }) {

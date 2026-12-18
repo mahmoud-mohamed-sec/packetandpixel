@@ -3,6 +3,7 @@ import type { Dict } from "@/dictionaries/en";
 import type { Locale } from "@/lib/i18n";
 import { account } from "@/lib/account-i18n";
 import { growth } from "@/lib/growth-i18n";
+import { roadmapUi } from "@/lib/roadmap-i18n";
 import { legalDocs } from "@/lib/legal";
 import { Logo } from "./logo";
 
@@ -22,7 +23,12 @@ export function Footer({ lang, t }: { lang: Locale; t: Dict }) {
                 {t.nav.courses}
               </Link>
             </li>
-            {(["fundamentals", "offensive", "defensive", "networking", "web"] as const).map(
+            <li>
+              <Link className="hover:text-text" href={`/${lang}/roadmaps`}>
+                {roadmapUi(lang).nav}
+              </Link>
+            </li>
+            {(["fundamentals", "offensive", "defensive", "networking", "web", "ai", "programming", "android"] as const).map(
               (k) => (
                 <li key={k}>
                   <Link

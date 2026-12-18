@@ -44,7 +44,7 @@ const courseSchema = z.object({
   descriptionEn: text(8000),
   descriptionAr: text(8000),
   level: z.enum(["beginner", "intermediate", "advanced"]),
-  track: z.enum(["fundamentals", "offensive", "defensive", "networking", "web"]),
+  track: z.enum(["fundamentals", "offensive", "defensive", "networking", "web", "ai", "programming", "android"]),
   priceEgp: z.coerce.number().min(0).max(100000),
   coverFileId: z.string().trim().max(64).optional(),
 });

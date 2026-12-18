@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db, schema } from "@/db";
 import { getUser, isAdmin } from "@/lib/auth";
 import { openFile } from "@/lib/storage";
+import { readAll, stampPdf } from "@/lib/pdf-stamp";
 
 const { files, lessons, enrollments, orders, courses } = schema;
 
@@ -82,6 +83,21 @@ export async function GET(
     return NextResponse.redirect(opened.redirect, { status: 302 });
   }
 
+  // Students get their own copy of a PDF with their identity stamped on every page.
+  if (file.mime === "application/pdf" && user && !isAdmin(user) && !range && file.size <= 25 * 1024 * 1024) {
+    const original = await readAll(opened.stream);
+    const stamped = await stampPdf(original, `${user.email} - ${user.publicId ?? ""}`).catch(() => original);
+    return new NextResponse(new Uint8Array(stamped), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Length": String(stamped.length),
+        "Content-Disposition": `${download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   const isVideo = file.mime.startsWith("video/");
   return new NextResponse(opened.stream, {
     status: range ? 206 : 200,

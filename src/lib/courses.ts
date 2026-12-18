@@ -40,7 +40,7 @@ export async function listPublishedCourses(filters?: {
   limit?: number;
 }) {
   const where = [eq(courses.published, true)];
-  const tracks = ["fundamentals", "offensive", "defensive", "networking", "web"] as const;
+  const tracks = ["fundamentals", "offensive", "defensive", "networking", "web", "ai", "programming", "android"] as const;
   const levels = ["beginner", "intermediate", "advanced"] as const;
   const track = tracks.find((t) => t === filters?.track);
   const level = levels.find((l) => l === filters?.level);

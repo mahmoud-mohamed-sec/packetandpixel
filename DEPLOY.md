@@ -174,3 +174,25 @@ pm2 restart packetandpixel
 - [ ] اقرأ صفحات الشروط والخصوصية والاسترجاع في `src/lib/legal.ts` وعدّل اللي مش مناسب لشغلك (سياسة الاسترجاع المكتوبة افتراضية)
 - [ ] جرّب `npm run backup` ورجّع نسخة على سيرفر تجريبي مرة واحدة
 - [ ] سجل الأمان في لوحة الأدمن بيسجّل دخولك
+
+## Free hosting: Vercel + Turso + Cloudflare R2
+
+Vercel has no permanent disk, so the database and uploads live in two free services.
+
+1. **Turso** (database): create a database, then from your computer, in the project folder (PowerShell):
+   ```
+   $env:DATABASE_URL="libsql://YOUR-DB.turso.io"; $env:DATABASE_AUTH_TOKEN="TOKEN"
+   npx drizzle-kit push
+   node scripts/create-admin.cjs you@email.com "A-Strong-Password" "Your Name"
+   npm run seed:courses
+   npm run seed:lessons
+   ```
+2. **Cloudflare R2** (files): create a bucket and an API token, then note `S3_BUCKET`, `S3_ENDPOINT`,
+   `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (and `S3_PUBLIC_URL` if you enable a public domain).
+   Course covers seeded by `seed:courses` are copied to local disk only, so upload them again from
+   Admin > Courses > (course) > Cover image.
+3. **Vercel**: push the project to GitHub, import it in Vercel, and set these environment variables:
+   `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, the `S3_*` values, `SESSION_SECRET` (long random text, never change it
+   after enabling 2FA), `NEXT_PUBLIC_SITE_URL` (your Vercel URL), `TRUST_PROXY=true`. Then deploy.
+
+Note: Vercel Hobby is for non-commercial use. For paid courses, move to a paid plan or a VPS.

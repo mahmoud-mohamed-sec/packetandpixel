@@ -79,7 +79,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         <h2 className="text-2xl font-semibold sm:text-3xl">{t.home.tracksTitle}</h2>
         <p className="mt-2 max-w-2xl text-muted">{t.home.tracksBody}</p>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(["fundamentals", "networking", "defensive", "offensive", "web"] as const).map(
+          {(["fundamentals", "networking", "defensive", "offensive", "web", "ai", "programming", "android"] as const).map(
             (k) => (
               <Link
                 key={k}

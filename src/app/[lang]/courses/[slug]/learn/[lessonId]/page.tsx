@@ -22,6 +22,7 @@ import { getUser } from "@/lib/auth";
 import { completedLessonIds, getCourseBySlug, getLessons, isEnrolled } from "@/lib/courses";
 import { getDictionary, hasLocale, num, pick } from "@/lib/i18n";
 import { media } from "@/lib/media-i18n";
+import { Watermark } from "@/components/watermark";
 import { videoEmbedUrl } from "@/lib/video";
 
 export async function generateMetadata({
@@ -77,6 +78,8 @@ export default async function LessonPage({
           .orderBy(asc(schema.quizQuestions.position))
       : [];
 
+  const mark = user ? `${user.email} · ${user.publicId ?? ""}`.trim() : "Packet And Pixel";
+  const fsLabel = lang === "ar" ? "ملء الشاشة" : "Fullscreen";
   const embed = lesson.kind === "video" ? videoEmbedUrl(lesson.videoRef) : null;
   const body = pick(lesson, "body", lang);
 
@@ -115,31 +118,33 @@ export default async function LessonPage({
           ) : (
             <div className="mt-6 space-y-8">
               {lesson.kind === "video" && lesson.videoFileId && (
-                <video
-                  controls
-                  playsInline
-                  preload="metadata"
-                  controlsList="nodownload"
-                  src={`/api/files/${lesson.videoFileId}`}
-                  title={pick(lesson, "title", lang)}
-                  className="aspect-video w-full rounded-2xl border border-line bg-black"
-                />
+                <Watermark text={mark} fullscreen fullscreenLabel={fsLabel} className="aspect-video rounded-2xl border border-line">
+                  <video
+                    controls
+                    playsInline
+                    preload="metadata"
+                    controlsList="nodownload nofullscreen"
+                    disablePictureInPicture
+                    src={`/api/files/${lesson.videoFileId}`}
+                    title={pick(lesson, "title", lang)}
+                    className="size-full"
+                  />
+                </Watermark>
               )}
 
               {lesson.kind === "video" &&
                 !lesson.videoFileId &&
                 (embed ? (
-                  <div className="aspect-video overflow-hidden rounded-2xl border border-line bg-black">
+                  <Watermark text={mark} fullscreen fullscreenLabel={fsLabel} className="aspect-video rounded-2xl border border-line">
                     <iframe
                       src={embed}
                       title={pick(lesson, "title", lang)}
                       loading="lazy"
-                      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
-                      allowFullScreen
+                      allow="accelerometer; gyroscope; autoplay; encrypted-media"
                       referrerPolicy="strict-origin-when-cross-origin"
                       className="size-full"
                     />
-                  </div>
+                  </Watermark>
                 ) : (
                   <p className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">
                     {t.lesson.noVideo}
@@ -166,11 +171,13 @@ export default async function LessonPage({
                         {t.lesson.openPdf}
                       </a>
                     </div>
-                    <iframe
-                      src={`/api/files/${lesson.pdfFileId}`}
-                      title={pick(lesson, "title", lang)}
-                      className="hidden h-[75vh] w-full rounded-2xl border border-line bg-surface md:block"
-                    />
+                    <Watermark text={mark} className="hidden h-[75vh] rounded-2xl border border-line md:block">
+                      <iframe
+                        src={`/api/files/${lesson.pdfFileId}`}
+                        title={pick(lesson, "title", lang)}
+                        className="size-full bg-surface"
+                      />
+                    </Watermark>
                   </div>
                 ) : (
                   <p className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">

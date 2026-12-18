@@ -2,6 +2,7 @@ import Link from "next/link";
 import { logoutAction } from "@/app/actions/auth";
 import type { Dict } from "@/dictionaries/en";
 import { account } from "@/lib/account-i18n";
+import { roadmapUi } from "@/lib/roadmap-i18n";
 import type { Locale } from "@/lib/i18n";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
@@ -18,6 +19,7 @@ export function Header({ lang, t, theme, user }: Props) {
   const links = [
     { href: `/${lang}`, label: t.nav.home },
     { href: `/${lang}/courses`, label: t.nav.courses },
+    { href: `/${lang}/roadmaps`, label: roadmapUi(lang).nav },
     ...(user ? [{ href: `/${lang}/dashboard`, label: t.nav.dashboard }] : []),
     ...(user ? [{ href: `/${lang}/account`, label: account(lang).navAccount }] : []),
     ...(user?.role === "admin" ? [{ href: `/${lang}/admin`, label: t.nav.admin }] : []),

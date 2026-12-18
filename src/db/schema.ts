@@ -64,7 +64,7 @@ export const courses = sqliteTable(
       .notNull()
       .default("beginner"),
     track: text("track", {
-      enum: ["fundamentals", "offensive", "defensive", "networking", "web"],
+      enum: ["fundamentals", "offensive", "defensive", "networking", "web", "ai", "programming", "android"],
     })
       .notNull()
       .default("fundamentals"),

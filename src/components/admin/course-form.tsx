@@ -4,7 +4,7 @@ import type { Dict } from "@/dictionaries/en";
 import { CoverUploader } from "./cover-uploader";
 import { AdminForm, Field, inputClass } from "./admin-form";
 
-const tracks = ["fundamentals", "networking", "defensive", "offensive", "web"] as const;
+const tracks = ["fundamentals", "networking", "defensive", "offensive", "web", "ai", "programming", "android"] as const;
 const levels = ["beginner", "intermediate", "advanced"] as const;
 
 export function CourseForm({

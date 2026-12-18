@@ -9,6 +9,8 @@
     "lint": "eslint",
     "backup": "node scripts/backup.mjs",
     "seed:courses": "node scripts/seed-courses.cjs",
+    "seed:lessons": "node scripts/seed-lessons.cjs",
+    "seed:pdfs": "node scripts/seed-pdfs.cjs",
     "admin": "node scripts/create-admin.cjs",
     "verify-existing": "node scripts/verify-existing.cjs"
   },
@@ -26,6 +28,7 @@
     "lucide-react": "^1.77.0",
     "next": "16.4.6",
     "nodemailer": "^10.6.1",
+    "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",

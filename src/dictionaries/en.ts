@@ -53,6 +53,9 @@ export const en = {
     defensive: "Defensive security",
     networking: "Networking",
     web: "Web security",
+    ai: "AI and machine learning",
+    programming: "Programming",
+    android: "Android development",
   },
   trackBlurbs: {
     fundamentals: "How computers, systems and attackers think. Start here.",
@@ -60,6 +63,9 @@ export const en = {
     defensive: "Detect, investigate and respond to real incidents.",
     networking: "Read traffic, secure networks and understand every packet.",
     web: "Break and fix the web apps people use every day.",
+    ai: "Python, data and machine learning, up to building real AI products.",
+    programming: "Python, JavaScript, Kotlin and C++, from the first line of code.",
+    android: "Build modern phone apps with Kotlin and Jetpack Compose.",
   },
   home: {
     heroTitle: "Learn to read every packet. Build every pixel.",
@@ -72,7 +78,7 @@ export const en = {
     packetPort: "port",
     packetPayload: "payload",
     tracksTitle: "Pick a path",
-    tracksBody: "Five tracks, each one a sequence of courses from first steps to job-ready skills.",
+    tracksBody: "Eight tracks, each one a sequence of courses from first steps to job-ready skills.",
     featuredTitle: "Start with these courses",
     featuredEmpty: "Courses are on the way. Check back soon.",
     allCourses: "See all courses",
