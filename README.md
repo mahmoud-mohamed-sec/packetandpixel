@@ -11,6 +11,8 @@
 ![SQLite](https://img.shields.io/badge/SQLite%20%2F%20Turso-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?style=for-the-badge&logo=drizzle&logoColor=black)
 
+### 🌐 [Live demo → packetandpixel00.vercel.app](https://packetandpixel00.vercel.app)
+
 <img src="docs/screenshots/home-en.png" width="100%" />
 
 </div>
