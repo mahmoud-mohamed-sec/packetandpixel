@@ -2,7 +2,7 @@
 //   npm run seed:courses
 // Safe to run again: existing courses are kept, and only a missing cover is filled in.
 // Prices are 0 and the courses are unpublished: set the price, add lessons, then publish from the admin.
-// Covers are copied to data/uploads (local storage). If you use S3/R2, upload the covers from the admin instead.
+// Covers are served from public/covers, so they work with local disk, S3/R2 and Vercel alike.
 
 const { createClient } = require("@libsql/client");
 const { randomUUID } = require("node:crypto");
@@ -39,10 +39,8 @@ const levels = {
       const existing = (await db.execute({ sql: "select id, cover_file_id from courses where slug = ?", args: [slug] })).rows[0];
       if (existing && existing.cover_file_id) continue;
 
-      const key = `img/${randomUUID()}.webp`;
-      const dest = path.join(root, "data", "uploads", key);
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.copyFileSync(src, dest);
+      // Covers ship with the site in public/covers, so they work on any host (Vercel included) without uploads.
+      const key = `public/covers/${slug}.webp`;
       const fileId = randomUUID();
       await db.execute({
         sql: "insert into files (id, key, original_name, mime, size, created_at) values (?, ?, ?, 'image/webp', ?, ?)",

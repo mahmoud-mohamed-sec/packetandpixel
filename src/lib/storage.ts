@@ -106,6 +106,10 @@ export async function openFile(
 ): Promise<{ redirect: string } | { stream: ReadableStream; size: number; total: number }> {
   const disposition = `${opts.download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(opts.filename)}`;
 
+  // Files shipped with the site (such as the default course covers) live in /public and are served as static assets,
+  // so they work on hosts without a writable disk (Vercel) and need no S3 bucket.
+  if (key.startsWith("public/")) return { redirect: "/" + key.slice("public/".length) };
+
   if (bucket) {
     const url = await getSignedUrl(
       s3(),
