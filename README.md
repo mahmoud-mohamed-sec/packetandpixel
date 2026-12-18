@@ -1,4 +1,43 @@
-# packetandpixel
+<div align="center">
+
+# 🛡️ packetandpixel
+
+**Bilingual (Arabic / English) cybersecurity academy platform**
+**منصة أكاديمية أمن سيبراني بالعربي والإنجليزي**
+
+![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite%20%2F%20Turso-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?style=for-the-badge&logo=drizzle&logoColor=black)
+
+<img src="docs/screenshots/home-en.png" width="100%" />
+
+</div>
+
+## ✨ Highlights
+
+- **Bilingual & RTL-ready** — full Arabic and English UI
+- **Paid courses** — Paymob, Kashier and manual InstaPay / wallet payments, promo codes, receipts
+- **Lessons** — video, PDF (watermarked per student), text and quizzes, plus lesson Q&A
+- **Learning roadmaps** — Cybersecurity, Networking, Web, Android, AI and programming-language paths
+- **Certificates** — issued on completion, with a public verification page
+- **Security** — 2FA with recovery codes, CSP, rate limiting, session revocation, audit log, email verification
+- **Admin dashboard** — courses, lessons, orders, revenue and student progress
+
+## 📸 Screenshots
+
+| Home (Arabic) | Courses |
+|---|---|
+| <img src="docs/screenshots/home-ar.png" /> | <img src="docs/screenshots/courses-ar.png" /> |
+
+| Learning roadmaps | Mobile |
+|---|---|
+| <img src="docs/screenshots/roadmaps-en.png" /> | <img src="docs/screenshots/mobile-ar.png" width="260" /> |
+
+---
+
+## 🇪🇬 الدليل بالعربي
 
 منصة أكاديمية أمن سيبراني بالعربية والإنجليزية. Next.js 16 + TypeScript + Tailwind + SQLite (Drizzle).
 
@@ -106,3 +145,8 @@ npm run dev
 ```bash
 npm run build && npm start
 ```
+
+
+---
+
+© 2026 Mahmoud Mohamed — All rights reserved. See [LICENSE](LICENSE).
