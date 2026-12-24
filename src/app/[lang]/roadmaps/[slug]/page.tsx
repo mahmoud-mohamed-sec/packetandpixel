@@ -65,16 +65,16 @@ export default async function RoadmapPage({ params }: PageProps<"/[lang]/roadmap
           <a
             key={s.id}
             href={`#${s.id}`}
-            className="rounded-full border border-line px-4 py-1.5 text-sm hover:border-brand"
+            className="btn-press rounded-full border border-line px-4 py-1.5 text-sm hover:border-brand hover:bg-surface-2"
           >
             {n + 1}. {stageTitle[s.id][i]}
           </a>
         ))}
       </nav>
 
-      <ol className="mt-10 space-y-8">
+      <ol className="timeline mt-10 space-y-8">
         {r.stages.map((s, n) => (
-          <li key={s.id} id={s.id} className="scroll-mt-24 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <li key={s.id} id={s.id} className="reveal lift scroll-mt-24 rounded-2xl border border-line bg-surface p-5 sm:p-6">
             <h2 className="text-xl font-semibold">
               <span className="me-2 text-accent">{n + 1}.</span>
               {stageTitle[s.id][i]}

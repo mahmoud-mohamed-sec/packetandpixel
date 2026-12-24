@@ -14,6 +14,7 @@ const patterns: Record<string, number[]> = {
   ai: [1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0],
   programming: [0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1],
   android: [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0],
+  design: [0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1],
 };
 
 export function CourseCover({ track, coverFileId }: { track: string; coverFileId?: string | null }) {
@@ -56,9 +57,9 @@ export function CourseCard({
   return (
     <Link
       href={`/${lang}/courses/${course.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-brand"
+      className="lift group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface"
     >
-      <CourseCover track={course.track} coverFileId={course.coverFileId} />
+      <div className="cover-clip"><CourseCover track={course.track} coverFileId={course.coverFileId} /></div>
       <div className="flex flex-1 flex-col p-5">
         <p className="text-sm text-accent">
           {t.tracks[course.track]} · {t.levels[course.level]}

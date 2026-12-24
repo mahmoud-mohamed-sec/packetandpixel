@@ -3,8 +3,11 @@ import Link from "next/link";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { CourseCover } from "@/components/course-card";
+import { DashboardExtras } from "@/components/dashboard-extras";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
+import { growth } from "@/lib/growth-i18n";
+import { progressForUser } from "@/lib/progress";
 import { promoText } from "@/lib/promo-i18n";
 import { formatDate, getDictionary, hasLocale, num, pick } from "@/lib/i18n";
 
@@ -49,6 +52,8 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dashb
     .where(eq(certificates.userId, user.id));
   const certified = new Set(certs.map((c) => c.course.id));
 
+  const overall = await progressForUser(user.id);
+  const g = growth(lang);
   const inProgress = enrolled.filter((e) => !certified.has(e.course.id));
 
   return (
@@ -73,6 +78,21 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dashb
         </div>
       ) : (
         <>
+          {overall.total > 0 && (
+            <section className="mt-8 rounded-2xl border border-line bg-surface p-5 sm:p-6" aria-label={g.overallProgress}>
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="text-lg font-semibold">{g.overallProgress}</h2>
+                <span className="text-2xl font-bold text-accent">{num(overall.pct, lang)}%</span>
+              </div>
+              <div className="mt-3 h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={overall.pct} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-brand transition-[width] duration-700" style={{ width: `${overall.pct}%` }} />
+              </div>
+              <p className="mt-2 text-sm text-muted">
+                {num(overall.done, lang)}/{num(overall.total, lang)} {t.common.lessons} - {g.overallHint}
+              </p>
+            </section>
+          )}
+
           {inProgress.length > 0 && (
             <section className="mt-10">
               <h2 className="text-xl font-semibold">{t.dashboard.inProgress}</h2>
@@ -144,6 +164,8 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dashb
           </section>
         </>
       )}
+
+      <DashboardExtras lang={lang} userId={user.id} />
     </div>
   );
 }

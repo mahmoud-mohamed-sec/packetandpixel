@@ -7,6 +7,10 @@ import { db, schema } from "@/db";
 import { getUser } from "@/lib/auth";
 import { hasLocale } from "@/lib/i18n";
 import { issueCertificateIfDone, PASS_MARK } from "@/lib/learning";
+import { signExamToken, verifyExamToken } from "@/lib/session";
+
+/** Extra seconds after the deadline that still count, for a slow connection. */
+const EXAM_GRACE_MS = 20_000;
 
 const { courses, lessons, enrollments, lessonProgress, quizQuestions } = schema;
 
@@ -96,10 +100,25 @@ export async function completeLessonAction(formData: FormData) {
   if (next) redirect(`/${lang}/courses/${course.slug}/learn/${next.id}`);
 }
 
+/** Starts the clock of a timed exam on the server. The browser only displays the countdown it gets back. */
+export async function startExamAction(
+  lang: string,
+  lessonId: string,
+): Promise<{ token: string; deadline: number; now: number } | { error: string }> {
+  if (!hasLocale(lang)) return { error: "bad_request" };
+  const user = await getUser();
+  if (!user) return { error: "auth" };
+  const [lesson] = await db.select().from(lessons).where(eq(lessons.id, lessonId)).limit(1);
+  if (!lesson || lesson.kind !== "quiz" || lesson.minutes <= 0) return { error: "not_found" };
+  if (!(await ensureEnrolled(user.id, lesson.courseId))) return { error: "forbidden" };
+  return signExamToken(user.id, lessonId, lesson.minutes);
+}
+
 export async function submitQuizAction(
   lang: string,
   lessonId: string,
   answers: Record<string, number>,
+  examToken?: string | null,
 ): Promise<QuizResult | { error: string }> {
   if (!hasLocale(lang)) return { error: "bad_request" };
   const user = await getUser();
@@ -108,6 +127,13 @@ export async function submitQuizAction(
   const [lesson] = await db.select().from(lessons).where(eq(lessons.id, lessonId)).limit(1);
   if (!lesson || lesson.kind !== "quiz") return { error: "not_found" };
   if (!(await ensureEnrolled(user.id, lesson.courseId))) return { error: "forbidden" };
+
+  // A timed quiz is only accepted with a start token from the server and before its deadline.
+  if (lesson.minutes > 0) {
+    const proof = examToken ? await verifyExamToken(examToken, user.id, lessonId) : null;
+    if (!proof) return { error: "time_required" };
+    if (Date.now() > proof.deadline + EXAM_GRACE_MS) return { error: "time_up" };
+  }
 
   const questions = await db
     .select()

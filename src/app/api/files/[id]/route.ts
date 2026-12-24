@@ -80,7 +80,7 @@ export async function GET(
   if (!opened) return new NextResponse("Not found", { status: 404 });
 
   if ("redirect" in opened) {
-    return NextResponse.redirect(new URL(opened.redirect, request.url), { status: 302 });
+    return NextResponse.redirect(opened.redirect, { status: 302 });
   }
 
   // Students get their own copy of a PDF with their identity stamped on every page.

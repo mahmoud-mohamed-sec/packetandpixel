@@ -114,6 +114,7 @@ export default async function CheckoutPage({
                   inputMode="tel"
                   dir="ltr"
                   autoComplete="tel"
+                  required
                   placeholder="01012345678"
                   className="mt-1.5 h-12 w-full rounded-lg border border-line bg-surface px-4 text-start focus:border-brand focus:outline-none"
                 />

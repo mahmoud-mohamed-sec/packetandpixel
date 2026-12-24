@@ -4,7 +4,7 @@ import { CourseCard } from "@/components/course-card";
 import { listPublishedCourses } from "@/lib/courses";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 
-const tracks = ["fundamentals", "networking", "defensive", "offensive", "web", "ai", "programming", "android"] as const;
+const tracks = ["fundamentals", "networking", "defensive", "offensive", "web", "ai", "programming", "android", "design"] as const;
 const levels = ["beginner", "intermediate", "advanced"] as const;
 
 export default async function CoursesPage({

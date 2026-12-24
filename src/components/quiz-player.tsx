@@ -1,8 +1,8 @@
 "use client";
 
 import { CheckCircle2, XCircle } from "lucide-react";
-import { useState, useTransition } from "react";
-import { submitQuizAction, type QuizResult } from "@/app/actions/learning";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { startExamAction, submitQuizAction, type QuizResult } from "@/app/actions/learning";
 
 type Q = { id: string; prompt: string; options: string[] };
 
@@ -22,6 +22,14 @@ type Labels = {
   loading: string;
   nextLesson: string;
   certificate: string;
+  start: string;
+  timeLimit: string;
+  minutesWord: string;
+  questionsWord: string;
+  timeLeft: string;
+  timeUp: string;
+  timeExpired: string;
+  startHint: string;
 };
 
 export function QuizPlayer({
@@ -30,12 +38,15 @@ export function QuizPlayer({
   questions,
   labels,
   nextHref,
+  timeLimitMinutes = null,
 }: {
   lang: "ar" | "en";
   lessonId: string;
   questions: Q[];
   labels: Labels;
   nextHref: string | null;
+  /** When set, the quiz is a timed exam: it starts on a button press and submits itself when the time is up. */
+  timeLimitMinutes?: number | null;
 }) {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<QuizResult | null>(null);
@@ -44,28 +55,166 @@ export function QuizPlayer({
 
   const allAnswered = questions.every((q) => answers[q.id] !== undefined);
 
-  function submit() {
-    if (!allAnswered) {
-      setError(labels.answerAll);
-      return;
-    }
+  const timed = !!timeLimitMinutes && timeLimitMinutes > 0;
+  const storeKey = `pp-exam:${lessonId}`;
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [timedOut, setTimedOut] = useState(false);
+  const answersRef = useRef(answers);
+  const sent = useRef(false);
+  const tokenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+
+  // A refresh must not give extra time: the deadline is kept in the browser until the exam is submitted.
+  useEffect(() => {
+    if (!timed) return;
+    const id = setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storeKey) ?? "null") as { token: string; deadline: number } | null;
+        if (saved && saved.deadline > Date.now()) {
+          tokenRef.current = saved.token;
+          setDeadline(saved.deadline);
+        } else localStorage.removeItem(storeKey);
+      } catch {}
+    }, 0);
+    return () => clearTimeout(id);
+  }, [timed, storeKey]);
+
+  function begin() {
     setError(null);
     start(async () => {
-      const res = await submitQuizAction(lang, lessonId, answers);
-      if ("error" in res) setError(res.error);
-      else setResult(res);
+      const res = await startExamAction(lang, lessonId);
+      if ("error" in res) {
+        setError(res.error);
+        return;
+      }
+      // The deadline comes from the server's clock; only the difference to this device's clock is used.
+      const end = Date.now() + (res.deadline - res.now);
+      tokenRef.current = res.token;
+      sent.current = false;
+      setTimedOut(false);
+      setNow(Date.now());
+      setDeadline(end);
+      try { localStorage.setItem(storeKey, JSON.stringify({ token: res.token, deadline: end })); } catch {}
     });
   }
 
+  function finish(force: boolean) {
+    if (sent.current) return;
+    if (!force && !allAnswered) {
+      setError(labels.answerAll);
+      return;
+    }
+    sent.current = true;
+    setError(null);
+    start(async () => {
+      const res = await submitQuizAction(lang, lessonId, answersRef.current, tokenRef.current);
+      if ("error" in res) {
+        sent.current = false;
+        if (res.error === "time_up" || res.error === "time_required") {
+          // The server says the exam window is over: go back to the start screen.
+          setDeadline(null);
+          tokenRef.current = null;
+          setAnswers({});
+          setTimedOut(false);
+          setError(labels.timeExpired);
+          try { localStorage.removeItem(storeKey); } catch {}
+        } else setError(res.error);
+      } else {
+        setResult(res);
+        setDeadline(null);
+        try { localStorage.removeItem(storeKey); } catch {}
+      }
+    });
+  }
+
+  useEffect(() => {
+    if (deadline === null || result) return;
+    const tick = () => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= deadline && !sent.current) {
+        setTimedOut(true);
+        finish(true);
+      }
+    };
+    const id = setInterval(tick, 1000);
+    tick();
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deadline, result]);
+
+  function submit() {
+    finish(false);
+  }
+
   function retry() {
+    sent.current = false;
     setAnswers({});
     setResult(null);
     setError(null);
+    setTimedOut(false);
+    setDeadline(null);
   }
+
+  const total = (timeLimitMinutes ?? 0) * 60;
+  const left = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : total;
+  const mm = String(Math.floor(left / 60)).padStart(2, "0");
+  const ss = String(left % 60).padStart(2, "0");
+  const lowTime = deadline !== null && left <= 60;
+  const waiting = timed && deadline === null && !result;
 
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted">{labels.passMark}</p>
+
+      {waiting && (
+        <div className="rounded-2xl border border-line bg-surface p-6">
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-muted">{labels.timeLimit}</dt>
+              <dd className="mt-1 text-2xl font-bold">{timeLimitMinutes} {labels.minutesWord}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">{labels.question}</dt>
+              <dd className="mt-1 text-2xl font-bold">{questions.length} {labels.questionsWord}</dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-sm text-muted">{labels.startHint}</p>
+          <button
+            type="button"
+            onClick={begin}
+            disabled={pending}
+            className="mt-5 h-12 rounded-lg bg-brand px-6 font-semibold text-on-brand hover:bg-brand-strong"
+          >
+            {labels.start}
+          </button>
+        </div>
+      )}
+
+      {deadline !== null && !result && (
+        <div
+          className={`sticky top-2 z-10 rounded-xl border px-4 py-3 shadow-lg backdrop-blur ${lowTime ? "border-bad bg-bad/15" : "border-line bg-surface/95"}`}
+        >
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm text-muted">{labels.timeLeft}</span>
+            <span role="timer" className={`ltr font-mono text-2xl font-bold tabular-nums ${lowTime ? "text-bad" : ""}`}>
+              {mm}:{ss}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+            <div className={`h-full ${lowTime ? "bg-bad" : "bg-brand"}`} style={{ width: `${total ? (left / total) * 100 : 0}%`, transition: "width 1s linear" }} />
+          </div>
+          <span className="sr-only" role="status">{lowTime ? `${labels.timeLeft}: 1 ${labels.minutesWord}` : ""}</span>
+        </div>
+      )}
+
+      {timedOut && result && (
+        <p role="status" className="text-sm font-medium text-bad">{labels.timeUp}</p>
+      )}
 
       {result && (
         <div
@@ -110,7 +259,7 @@ export function QuizPlayer({
         </div>
       )}
 
-      {questions.map((q, qi) => {
+      {!waiting && questions.map((q, qi) => {
         const detail = result?.answers[q.id];
         return (
           <fieldset
@@ -170,7 +319,7 @@ export function QuizPlayer({
         </p>
       )}
 
-      {!result && (
+      {!result && !waiting && (
         <button
           type="button"
           onClick={submit}

@@ -19,7 +19,7 @@ export type Roadmap = {
   slug: string;
   kind: "track" | "language";
   /** Course track (see courses.track) whose courses are shown at the bottom of the page, if any. */
-  courseTrack?: "fundamentals" | "offensive" | "defensive" | "networking" | "web" | "ai" | "programming" | "android";
+  courseTrack?: "fundamentals" | "offensive" | "defensive" | "networking" | "web" | "ai" | "programming" | "android" | "design";
   title: L;
   summary: L;
   /** Who this path suits. */

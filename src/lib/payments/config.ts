@@ -20,8 +20,10 @@ export const kashierEnabled = () =>
     process.env.KASHIER_API_KEY
   );
 
-export const manualEnabled = () =>
-  !!(process.env.MANUAL_INSTAPAY_ADDRESS || process.env.MANUAL_WALLET_NUMBER);
+/** Default payee for manual transfers (wallet and InstaPay on the same number). Override with MANUAL_* in .env.local. */
+const DEFAULT_PAYEE = "01031506624";
+
+export const manualEnabled = () => true;
 
 export function enabledProviders(): Provider[] {
   const list: Provider[] = [];
@@ -32,9 +34,12 @@ export function enabledProviders(): Provider[] {
 }
 
 export const manualAccounts = () => ({
-  instapay: process.env.MANUAL_INSTAPAY_ADDRESS ?? "",
-  wallet: process.env.MANUAL_WALLET_NUMBER ?? "",
+  instapay: process.env.MANUAL_INSTAPAY_ADDRESS || DEFAULT_PAYEE,
+  wallet: process.env.MANUAL_WALLET_NUMBER || DEFAULT_PAYEE,
 });
+
+/** WhatsApp number (international format, digits only) that receives transfer screenshots. */
+export const whatsappNumber = () => (process.env.WHATSAPP_NUMBER || "201031506624").replace(/\D/g, "");
 
 /** Egyptian mobile numbers: 01 + 0/1/2/5 + 8 digits. */
 export const isEgyptianMobile = (value: string) => /^01[0125][0-9]{8}$/.test(value);

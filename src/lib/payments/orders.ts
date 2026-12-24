@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { notifyOrder } from "@/lib/order-mail";
+import { grantReferralReward } from "@/lib/rewards";
 
 const { orders, enrollments } = schema;
 
@@ -27,7 +28,10 @@ export async function markOrderPaid(orderId: string, txnId: string | null) {
     return { ...order, status: "paid" as const };
   });
   // Only the call that actually flipped the order sends the email, so repeated callbacks stay silent.
-  if (changed) void notifyOrder(orderId, "paid");
+  if (changed) {
+    void notifyOrder(orderId, "paid");
+    void grantReferralReward(orderId);
+  }
   return result;
 }
 

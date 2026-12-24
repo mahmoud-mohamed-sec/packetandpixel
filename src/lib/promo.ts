@@ -46,6 +46,16 @@ export async function quotePromo(
   if (!promo || !promo.active) return { ok: false, reason: "invalid" };
   if (promo.expiresAt && isPast(promo.expiresAt)) return { ok: false, reason: "expired" };
   if (promo.courseId && promo.courseId !== input.course.id) return { ok: false, reason: "wrong_course" };
+  // An invite code is for friends: the student who owns it cannot use it on their own order.
+  const [own] = await q
+    .select({ userId: schema.referralCodes.userId })
+    .from(schema.referralCodes)
+    .where(and(eq(schema.referralCodes.promoId, promo.id), eq(schema.referralCodes.userId, input.userId)))
+    .limit(1);
+  if (own) return { ok: false, reason: "invalid" };
+  // A thank-you reward code belongs to the student who earned it.
+  const [reward] = await q.select({ ownerId: schema.referralRewards.ownerId }).from(schema.referralRewards).where(eq(schema.referralRewards.promoId, promo.id)).limit(1);
+  if (reward && reward.ownerId !== input.userId) return { ok: false, reason: "invalid" };
   if (promo.maxUses !== null && (await uses(q, promo.id)) >= promo.maxUses) return { ok: false, reason: "used_up" };
   if ((await uses(q, promo.id, input.userId)) >= promo.perUserLimit) return { ok: false, reason: "user_limit" };
 

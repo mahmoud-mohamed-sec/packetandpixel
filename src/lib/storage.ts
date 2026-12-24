@@ -12,14 +12,18 @@ import {
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { del, get, put } from "@vercel/blob";
+import { parsePackKey, readPack } from "./content-pack";
 
 /**
- * File storage with two drivers, chosen by environment:
+ * File storage with three drivers, chosen by environment:
  * - S3-compatible (Cloudflare R2, MinIO, AWS S3) when S3_BUCKET is set.
+ * - A private Vercel Blob store when one is connected to the project (BLOB_STORE_ID).
  * - Local disk (./data/uploads) otherwise, which is fine for development or a single server.
  */
 
 const bucket = process.env.S3_BUCKET;
+const useBlob = !bucket && !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 const localDir = path.join(process.cwd(), "data", "uploads");
 
 let client: S3Client | null = null;
@@ -36,7 +40,7 @@ function s3() {
   return client;
 }
 
-export const storageDriver = bucket ? "s3" : "local";
+export const storageDriver = bucket ? "s3" : useBlob ? "blob" : "local";
 
 function localPath(key: string) {
   const resolved = path.resolve(localDir, key);
@@ -50,6 +54,10 @@ export async function putFile(key: string, body: Buffer, contentType: string) {
     await s3().send(
       new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }),
     );
+    return;
+  }
+  if (useBlob) {
+    await put(key, body, { access: "private", contentType, addRandomSuffix: false });
     return;
   }
   const file = localPath(key);
@@ -77,6 +85,11 @@ export async function putStream(key: string, source: Readable, check: Transform,
     }
     return;
   }
+  if (useBlob) {
+    source.on("error", (e) => check.destroy(e));
+    await put(key, source.pipe(check), { access: "private", contentType, addRandomSuffix: false, multipart: true });
+    return;
+  }
   const file = localPath(key);
   await mkdir(path.dirname(file), { recursive: true });
   try {
@@ -88,8 +101,12 @@ export async function putStream(key: string, source: Readable, check: Transform,
 }
 
 export async function deleteFile(key: string) {
+  // Course files shipped in the content pack share one file, so there is nothing to delete for a single lesson.
+  if (parsePackKey(key) || key.startsWith("public/")) return;
   try {
-    if (bucket) {
+    if (useBlob) {
+      await del(key);
+    } else if (bucket) {
       await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
     } else {
       await unlink(localPath(key));
@@ -124,9 +141,31 @@ export async function openFile(
     return { redirect: url };
   }
 
+  const range = opts.range;
+  const packed = parsePackKey(key);
+  if (packed) {
+    const start = range?.start ?? 0;
+    const end = range?.end ?? packed.size - 1;
+    return {
+      stream: await readPack(packed.pack, packed.offset + start, packed.offset + end),
+      size: end - start + 1,
+      total: packed.size,
+    };
+  }
+
+  if (useBlob) {
+    const result = await get(key, {
+      access: "private",
+      headers: range ? { Range: `bytes=${range.start}-${range.end}` } : undefined,
+    });
+    if (!result || result.statusCode !== 200) throw new Error("Not found");
+    const length = Number(result.headers.get("content-length") ?? 0);
+    const total = Number(result.headers.get("content-range")?.split("/")[1] ?? length);
+    return { stream: result.stream, size: range ? range.end - range.start + 1 : length, total };
+  }
+
   const file = localPath(key);
   const info = await stat(file);
-  const range = opts.range;
   return {
     stream: Readable.toWeb(
       createReadStream(file, range ? { start: range.start, end: range.end } : undefined),

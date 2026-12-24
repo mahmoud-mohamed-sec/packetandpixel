@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { notifyCertificate } from "@/lib/cert-mail";
 
 const { lessons, lessonProgress, certificates } = schema;
 
@@ -43,5 +44,26 @@ export async function issueCertificateIfDone(userId: string, courseId: string) {
     .insert(certificates)
     .values({ code, userId, courseId })
     .onConflictDoNothing();
+  void notifyCertificate(userId, courseId, code);
+  return code;
+}
+
+/**
+ * Admin issue: creates a certificate without checking progress. With `replace`, an existing one is
+ * removed first so the old code stops verifying and a fresh code is made.
+ */
+export async function issueCertificateManually(userId: string, courseId: string, replace: boolean) {
+  const [existing] = await db
+    .select()
+    .from(certificates)
+    .where(and(eq(certificates.userId, userId), eq(certificates.courseId, courseId)))
+    .limit(1);
+  if (existing && !replace) return existing.code;
+  if (existing) {
+    await db.delete(certificates).where(and(eq(certificates.userId, userId), eq(certificates.courseId, courseId)));
+  }
+  const code = newCertificateCode();
+  await db.insert(certificates).values({ code, userId, courseId });
+  void notifyCertificate(userId, courseId, code);
   return code;
 }

@@ -1,11 +1,15 @@
 import { count, desc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
+import { progressForUser } from "@/lib/progress";
 import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { growth } from "@/lib/growth-i18n";
 import { formatDate, formatMoney, getDictionary, hasLocale, num, pick } from "@/lib/i18n";
 import { promoText } from "@/lib/promo-i18n";
 import { ensurePublicId } from "@/lib/student-id";
+import { ConfirmButton } from "@/components/admin/confirm-button";
+import { issueCertificateAdminAction } from "@/app/actions/admin-certificates";
+import { certText } from "@/lib/cert-i18n";
 
 export default async function AdminStudent({ params }: PageProps<"/[lang]/admin/students/[id]">) {
   const { lang, id } = await params;
@@ -45,7 +49,9 @@ export default async function AdminStudent({ params }: PageProps<"/[lang]/admin/
     .orderBy(desc(schema.orders.createdAt));
 
   const total = new Map(totals.map((r) => [r.courseId, r.n]));
+  const overall = await progressForUser(id);
   const p = promoText(lang);
+  const ct = certText(lang);
   const th = "px-4 py-3 text-start font-medium";
   return (
     <div className="space-y-8">
@@ -53,9 +59,10 @@ export default async function AdminStudent({ params }: PageProps<"/[lang]/admin/
       <header>
         <h2 className="text-2xl font-semibold">{user.name}</h2>
         <p className="ltr mt-1 text-muted">{user.email}</p>
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
           <div><dt className="text-muted">{p.studentId}</dt><dd className="ltr font-mono">{publicId}</dd></div>
           <div><dt className="text-muted">{g.studentJoined}</dt><dd>{formatDate(user.createdAt, lang)}</dd></div>
+          <div><dt className="text-muted">{g.overallProgress}</dt><dd>{num(overall.pct, lang)}% ({num(overall.done, lang)}/{num(overall.total, lang)} {g.lessonsDone})</dd></div>
           <div><dt className="text-muted">{g.status}</dt><dd>{user.emailVerifiedAt || user.role === "admin" ? g.verifiedBadge : g.unverifiedBadge}</dd></div>
         </dl>
       </header>
@@ -90,7 +97,18 @@ export default async function AdminStudent({ params }: PageProps<"/[lang]/admin/
                       </td>
                       <td className="px-4 py-3 text-muted">{last ? formatDate(last, lang) : "-"}</td>
                       <td className="px-4 py-3">
-                        {cert ? <Link href={`/${lang}/certificate/${cert.code}`} className="ltr font-mono text-xs text-accent underline underline-offset-4">{cert.code}</Link> : "-"}
+                        <div className="flex flex-wrap items-center gap-3">
+                          {cert ? <Link href={`/${lang}/certificate/${cert.code}`} className="ltr font-mono text-xs text-accent underline underline-offset-4">{cert.code}</Link> : "-"}
+                          <form action={issueCertificateAdminAction}>
+                            <input type="hidden" name="lang" value={lang} />
+                            <input type="hidden" name="userId" value={user.id} />
+                            <input type="hidden" name="courseId" value={course.id} />
+                            {cert && <input type="hidden" name="replace" value="1" />}
+                            <ConfirmButton message={cert ? ct.adminReissueConfirm : ct.adminIssueConfirm} className="rounded-md border border-line px-3 py-1 text-xs hover:bg-surface-2">
+                              {cert ? ct.adminReissue : ct.adminIssue}
+                            </ConfirmButton>
+                          </form>
+                        </div>
                       </td>
                     </tr>
                   );

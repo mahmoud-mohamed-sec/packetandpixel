@@ -90,3 +90,28 @@ export async function readPending(): Promise<PendingTwoFactor | null> {
 export async function clearPending() {
   (await cookies()).delete(PENDING);
 }
+
+/* ---- Timed exams: the server decides when an exam started, so a changed browser clock gives no extra time. ---- */
+
+/** Signed proof that this student started this exam; it carries the deadline and cannot be edited. */
+export async function signExamToken(userId: string, lessonId: string, minutes: number) {
+  const deadline = Date.now() + minutes * 60_000;
+  const token = await new SignJWT({ lid: lessonId, dl: deadline })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId)
+    .setAudience("exam")
+    .setIssuedAt()
+    .setExpirationTime(Math.floor(deadline / 1000) + 3600)
+    .sign(secret());
+  return { token, deadline, now: Date.now() };
+}
+
+export async function verifyExamToken(token: string, userId: string, lessonId: string): Promise<{ deadline: number } | null> {
+  try {
+    const { payload } = await jwtVerify(token, secret(), { audience: "exam", algorithms: ["HS256"] });
+    if (payload.sub !== userId || payload.lid !== lessonId || typeof payload.dl !== "number") return null;
+    return { deadline: payload.dl };
+  } catch {
+    return null;
+  }
+}

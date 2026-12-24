@@ -21,7 +21,7 @@ export default async function RoadmapsPage({ params }: PageProps<"/[lang]/roadma
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
 
   const group = (kind: "track" | "language", heading: string) => (
-    <section className="mt-12">
+    <section className="reveal mt-12">
       <h2 className="text-xl font-semibold">{heading}</h2>
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {roadmaps
@@ -30,7 +30,7 @@ export default async function RoadmapsPage({ params }: PageProps<"/[lang]/roadma
             <Link
               key={r.slug}
               href={`/${lang}/roadmaps/${r.slug}`}
-              className="group flex flex-col rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-brand"
+              className="lift group flex flex-col rounded-2xl border border-line bg-surface p-5"
             >
               <h3 className="text-lg font-semibold"><bdi>{r.title[i]}</bdi></h3>
               <p className="mt-2 flex-1 text-sm text-muted">{r.summary[i]}</p>

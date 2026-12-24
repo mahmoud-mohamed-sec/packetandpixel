@@ -64,7 +64,7 @@ export const courses = sqliteTable(
       .notNull()
       .default("beginner"),
     track: text("track", {
-      enum: ["fundamentals", "offensive", "defensive", "networking", "web", "ai", "programming", "android"],
+      enum: ["fundamentals", "offensive", "defensive", "networking", "web", "ai", "programming", "android", "design"],
     })
       .notNull()
       .default("fundamentals"),
@@ -314,4 +314,152 @@ export const lessonQuestions = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("lq_lesson_idx").on(t.lessonId, t.createdAt), index("lq_parent_idx").on(t.parentId)],
+);
+
+/** One star rating (1-5) with an optional comment per student per course. */
+export const courseReviews = sqliteTable(
+  "course_reviews",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    comment: text("comment").notNull().default(""),
+    createdAt: createdAt(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [uniqueIndex("review_user_course_idx").on(t.userId, t.courseId), index("review_course_idx").on(t.courseId)],
+);
+
+/** A student's private notes for one lesson. */
+export const lessonNotes = sqliteTable(
+  "lesson_notes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    lessonId: text("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],
+);
+
+/** Messages from the instructor. A null courseId means the message is for every student. */
+export const announcements = sqliteTable(
+  "announcements",
+  {
+    id: id(),
+    courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("announce_created_idx").on(t.createdAt)],
+);
+
+/** Courses a student saved for later. */
+export const wishlistItems = sqliteTable(
+  "wishlist_items",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.courseId] })],
+);
+
+/** A student's personal invite code. It is a normal promo code that also belongs to this student. */
+export const referralCodes = sqliteTable(
+  "referral_codes",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    promoId: text("promo_id")
+      .notNull()
+      .references(() => promoCodes.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("referral_promo_idx").on(t.promoId)],
+);
+
+/** Opt-in public page with a student's name and verified certificates. */
+export const publicProfiles = sqliteTable(
+  "public_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("profile_slug_idx").on(t.slug)],
+);
+
+/** Blog posts written by the admin, in Arabic and English. */
+export const articles = sqliteTable(
+  "articles",
+  {
+    id: id(),
+    slug: text("slug").notNull(),
+    titleEn: text("title_en").notNull().default(""),
+    titleAr: text("title_ar").notNull().default(""),
+    summaryEn: text("summary_en").notNull().default(""),
+    summaryAr: text("summary_ar").notNull().default(""),
+    bodyEn: text("body_en").notNull().default(""),
+    bodyAr: text("body_ar").notNull().default(""),
+    published: integer("published", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("article_slug_idx").on(t.slug)],
+);
+
+/** When a "come back" email was last sent for a student's course, so nobody is nagged twice in a row. */
+export const reminderLog = sqliteTable(
+  "reminder_log",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    sentAt: integer("sent_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.courseId] })],
+);
+
+/** Reward given to a student when a friend pays with their invite code. One reward per paid order. */
+export const referralRewards = sqliteTable(
+  "referral_rewards",
+  {
+    id: id(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    orderId: text("order_id").notNull(),
+    promoId: text("promo_id")
+      .notNull()
+      .references(() => promoCodes.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("referral_reward_order_idx").on(t.orderId), index("referral_reward_owner_idx").on(t.ownerId)],
 );

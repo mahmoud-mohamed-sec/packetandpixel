@@ -25,8 +25,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     <>
       <section className="relative overflow-hidden border-b border-line">
         <div className="pixel-field pointer-events-none absolute inset-0" aria-hidden />
+        <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-          <div>
+          <div className="hero-in">
             <h1 className="text-4xl font-bold leading-[1.2] tracking-tight sm:text-5xl lg:text-6xl">
               {t.home.heroTitle}
             </h1>
@@ -34,14 +35,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <div className="mt-9 flex flex-wrap gap-3">
               <Link
                 href={`/${lang}/courses`}
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-brand px-6 font-semibold text-on-brand transition-colors hover:bg-brand-strong"
+                className="btn-arrow btn-press inline-flex h-12 items-center gap-2 rounded-lg bg-brand px-6 font-semibold text-on-brand hover:bg-brand-strong"
               >
                 {t.home.heroPrimary}
                 <Arrow size={18} aria-hidden />
               </Link>
               <Link
                 href={`/${lang}/register`}
-                className="inline-flex h-12 items-center rounded-lg border border-line px-6 font-medium transition-colors hover:border-brand"
+                className="btn-press inline-flex h-12 items-center rounded-lg border border-line px-6 font-medium hover:border-brand"
               >
                 {t.home.heroSecondary}
               </Link>
@@ -50,7 +51,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
           {/* A packet header: the content of the academy is literally what it teaches you to read. */}
           <div className="ltr" aria-hidden>
-            <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
+            <div className="hero-card rounded-2xl border border-line bg-surface p-4 sm:p-5">
               <div className="mb-3 flex items-center gap-1.5">
                 <span className="size-2.5 rounded-full bg-line" />
                 <span className="size-2.5 rounded-full bg-line" />
@@ -75,16 +76,16 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+      <section className="reveal mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <h2 className="text-2xl font-semibold sm:text-3xl">{t.home.tracksTitle}</h2>
         <p className="mt-2 max-w-2xl text-muted">{t.home.tracksBody}</p>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(["fundamentals", "networking", "defensive", "offensive", "web", "ai", "programming", "android"] as const).map(
+          {(["fundamentals", "networking", "defensive", "offensive", "web", "ai", "programming", "android", "design"] as const).map(
             (k) => (
               <Link
                 key={k}
                 href={`/${lang}/courses?track=${k}`}
-                className="group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-brand"
+                className="tile group rounded-xl border border-line bg-surface p-5 transition-colors hover:border-brand hover:bg-surface-2"
               >
                 <h3 className="text-lg font-semibold">{t.tracks[k]}</h3>
                 <p className="mt-1.5 text-sm text-muted">{t.trackBlurbs[k]}</p>
@@ -94,7 +95,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+      <section className="reveal mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex items-end justify-between gap-4">
           <h2 className="text-2xl font-semibold sm:text-3xl">{t.home.featuredTitle}</h2>
           {featured.length > 0 && (
@@ -119,13 +120,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         )}
       </section>
 
-      <section className="mx-auto mt-20 max-w-6xl px-4 sm:px-6">
+      <section className="reveal mx-auto mt-20 max-w-6xl px-4 sm:px-6">
         <h2 className="text-2xl font-semibold sm:text-3xl">{t.home.processTitle}</h2>
         <ol className="mt-8 grid gap-5 md:grid-cols-3">
           {t.home.steps.map((s, i) => {
             const Icon = stepIcons[i];
             return (
-              <li key={s.title} className="rounded-2xl border border-line bg-surface p-6">
+              <li key={s.title} className="lift rounded-2xl border border-line bg-surface p-6">
                 <Icon className="text-brand" size={26} aria-hidden />
                 <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
                 <p className="mt-2 text-sm text-muted">{s.body}</p>
@@ -135,13 +136,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </ol>
       </section>
 
-      <section className="mx-auto mt-20 max-w-6xl px-4 sm:px-6">
+      <section className="reveal mx-auto mt-20 max-w-6xl px-4 sm:px-6">
         <div className="rounded-3xl bg-brand px-6 py-12 text-on-brand sm:px-12">
           <h2 className="max-w-xl text-3xl font-bold leading-tight">{t.home.ctaTitle}</h2>
           <p className="mt-3 opacity-80">{t.home.ctaBody}</p>
           <Link
             href={`/${lang}/register`}
-            className="mt-7 inline-flex h-12 items-center rounded-lg bg-on-brand px-6 font-semibold text-brand transition-opacity hover:opacity-90"
+            className="mt-7 btn-press inline-flex h-12 items-center rounded-lg bg-on-brand px-6 font-semibold text-brand hover:opacity-90"
           >
             {t.nav.register}
           </Link>

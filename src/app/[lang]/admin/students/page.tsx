@@ -10,6 +10,7 @@ import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { promoText } from "@/lib/promo-i18n";
 import { ensurePublicId } from "@/lib/student-id";
+import { progressForUsers } from "@/lib/progress";
 import { formatDate, getDictionary, hasLocale, num } from "@/lib/i18n";
 
 export default async function AdminStudents({ params, searchParams }: PageProps<"/[lang]/admin/students">) {
@@ -43,6 +44,7 @@ export default async function AdminStudents({ params, searchParams }: PageProps<
     .orderBy(desc(schema.users.createdAt))
     .limit(500);
   const enrollRows = await db.select().from(schema.enrollments);
+  const prog = await progressForUsers(users.map((u) => u.id));
   const counts = new Map<string, number>();
   for (const e of enrollRows) counts.set(e.userId, (counts.get(e.userId) ?? 0) + 1);
 
@@ -75,7 +77,7 @@ export default async function AdminStudents({ params, searchParams }: PageProps<
     <div>
     {searchBar}
     <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
-      <table className="w-full min-w-[980px] text-sm">
+      <table className="w-full min-w-[1100px] text-sm">
         <thead className="border-b border-line text-start text-muted">
           <tr>
             <th className="px-4 py-3 text-start font-medium">{p.studentId}</th>
@@ -83,6 +85,7 @@ export default async function AdminStudents({ params, searchParams }: PageProps<
             <th className="px-4 py-3 text-start font-medium">{t.admin.studentEmail}</th>
             <th className="px-4 py-3 text-start font-medium">{t.admin.joined}</th>
             <th className="px-4 py-3 text-start font-medium">{t.admin.enrolledIn}</th>
+            <th className="px-4 py-3 text-start font-medium">{g.overallProgress}</th>
             <th className="px-4 py-3 text-start font-medium">{g.status}</th>
             <th className="px-4 py-3" />
             <th className="px-4 py-3" />
@@ -104,6 +107,23 @@ export default async function AdminStudents({ params, searchParams }: PageProps<
               <td className="ltr px-4 py-3 text-start text-muted">{u.email}</td>
               <td className="px-4 py-3 text-muted">{formatDate(u.createdAt, lang)}</td>
               <td className="px-4 py-3">{num(counts.get(u.id) ?? 0, lang)}</td>
+              <td className="px-4 py-3">
+                {(() => {
+                  const pr = prog.get(u.id);
+                  if (!pr || pr.total === 0) return <span className="text-muted">-</span>;
+                  return (
+                    <div title={g.overallHint}>
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-24 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pr.pct} aria-valuemin={0} aria-valuemax={100}>
+                          <div className="h-full bg-brand" style={{ width: `${pr.pct}%` }} />
+                        </div>
+                        <span className="font-semibold">{num(pr.pct, lang)}%</span>
+                      </div>
+                      <div className="mt-0.5 text-xs text-muted">{num(pr.done, lang)}/{num(pr.total, lang)} {g.lessonsDone}</div>
+                    </div>
+                  );
+                })()}
+              </td>
               <td className="px-4 py-3">
                 {u.emailVerifiedAt || u.role === "admin" ? (
                   <span className="text-ok">{g.verifiedBadge}</span>

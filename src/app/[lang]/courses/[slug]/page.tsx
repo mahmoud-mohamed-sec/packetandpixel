@@ -2,8 +2,15 @@ import { CheckCircle2, FileText, HelpCircle, Lock, PlayCircle, ScrollText } from
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { and, eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { enrollAction } from "@/app/actions/learning";
 import { CourseCover } from "@/components/course-card";
+import { CourseReviews } from "@/components/course-reviews";
+import { Heart } from "lucide-react";
+import { toggleWishlistAction } from "@/app/actions/extras";
+import { extras } from "@/lib/extras-i18n";
+import { reviewStats } from "@/lib/reviews";
 import { getUser } from "@/lib/auth";
 import {
   completedLessonIds,
@@ -20,7 +27,14 @@ export async function generateMetadata({
   if (!hasLocale(lang)) return {};
   const course = await getCourseBySlug(slug);
   if (!course) return {};
-  return { title: pick(course, "title", lang), description: pick(course, "summary", lang) };
+  const path = `/courses/${slug}`;
+  return {
+    title: pick(course, "title", lang),
+    description: pick(course, "summary", lang),
+    alternates: { canonical: `/${lang}${path}`, languages: { ar: `/ar${path}`, en: `/en${path}` } },
+    // Draft courses (admin preview) must not be indexed.
+    robots: course.published ? undefined : { index: false },
+  };
 }
 
 const kindIcon = {
@@ -46,6 +60,11 @@ export default async function CoursePage({
   const done = user ? await completedLessonIds(user.id, course.id) : new Set<string>();
   const totalMinutes = lessons.reduce((s, l) => s + l.minutes, 0);
   const percent = lessons.length ? Math.round((done.size / lessons.length) * 100) : 0;
+  const stats = await reviewStats(course.id);
+  const saved = user && !enrolled
+    ? (await db.select().from(schema.wishlistItems).where(and(eq(schema.wishlistItems.userId, user.id), eq(schema.wishlistItems.courseId, course.id))).limit(1)).length > 0
+    : false;
+  const ex = extras(lang);
   const resume = lessons.find((l) => !done.has(l.id)) ?? lessons[0];
 
   const kindLabel = {
@@ -97,6 +116,24 @@ export default async function CoursePage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      {course.published && (
+        <script
+          type="application/ld+json"
+          // Structured data so search engines can show the course. JSON only, escaped against "</script>".
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Course",
+              name: pick(course, "title", lang),
+              description: pick(course, "summary", lang),
+              inLanguage: lang,
+              provider: { "@type": "Organization", name: "Packet And Pixel" },
+              offers: { "@type": "Offer", price: course.priceCents / 100, priceCurrency: "EGP", availability: "https://schema.org/InStock" },
+              ...(stats.count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: stats.average, reviewCount: stats.count } } : {}),
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
         <div>
           <p className="text-sm text-accent">
@@ -106,6 +143,17 @@ export default async function CoursePage({
             {pick(course, "title", lang)}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">{pick(course, "summary", lang)}</p>
+
+          {user && !enrolled && (
+            <form action={toggleWishlistAction} className="mt-4">
+              <input type="hidden" name="lang" value={lang} />
+              <input type="hidden" name="courseId" value={course.id} />
+              <button type="submit" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm hover:border-brand" aria-pressed={saved}>
+                <Heart size={18} className={saved ? "fill-brand text-brand" : ""} aria-hidden />
+                {saved ? ex.wishSaved : ex.wishSave}
+              </button>
+            </form>
+          )}
 
           {/* On phones the buy button sits right under the summary instead of below the whole syllabus. */}
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 lg:hidden">
@@ -169,6 +217,13 @@ export default async function CoursePage({
               })}
             </ul>
           </section>
+
+          <CourseReviews
+            lang={lang}
+            courseId={course.id}
+            viewer={user ? { id: user.id, role: user.role } : null}
+            enrolled={enrolled}
+          />
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">

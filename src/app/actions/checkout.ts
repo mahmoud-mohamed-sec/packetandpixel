@@ -55,7 +55,7 @@ export async function startCheckoutAction(formData: FormData) {
 
   if (!expectedFree) {
     if (!enabledProviders().includes(provider)) redirect(`${page}?error=method`);
-    if (provider !== "manual" && !isEgyptianMobile(phone)) redirect(`${page}?error=phone`);
+    if (!isEgyptianMobile(phone)) redirect(`${page}?error=phone`);
   }
 
   // Re-check and create the order in one transaction, so two students cannot both take the last use of a code.

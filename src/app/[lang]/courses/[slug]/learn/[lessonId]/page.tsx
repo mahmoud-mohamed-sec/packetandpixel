@@ -12,8 +12,9 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { completeLessonAction } from "@/app/actions/learning";
+import { LessonNotes } from "@/components/lesson-notes";
 import { LessonQA } from "@/components/lesson-qa";
 import { QuizPlayer } from "@/components/quiz-player";
 import { RichText } from "@/components/rich-text";
@@ -21,6 +22,7 @@ import { db, schema } from "@/db";
 import { getUser } from "@/lib/auth";
 import { completedLessonIds, getCourseBySlug, getLessons, isEnrolled } from "@/lib/courses";
 import { getDictionary, hasLocale, num, pick } from "@/lib/i18n";
+import { engage } from "@/lib/engage-i18n";
 import { media } from "@/lib/media-i18n";
 import { Watermark } from "@/components/watermark";
 import { videoEmbedUrl } from "@/lib/video";
@@ -77,6 +79,16 @@ export default async function LessonPage({
           .where(eq(schema.quizQuestions.lessonId, lesson.id))
           .orderBy(asc(schema.quizQuestions.position))
       : [];
+
+  const en = engage(lang);
+  const canNote = !!user && canView && (enrolled || isAdmin);
+  const [note] = canNote
+    ? await db
+        .select({ body: schema.lessonNotes.body })
+        .from(schema.lessonNotes)
+        .where(and(eq(schema.lessonNotes.userId, user!.id), eq(schema.lessonNotes.lessonId, lesson.id)))
+        .limit(1)
+    : [];
 
   const mark = user ? `${user.email} · ${user.publicId ?? ""}`.trim() : "Packet And Pixel";
   const fsLabel = lang === "ar" ? "ملء الشاشة" : "Fullscreen";
@@ -190,6 +202,7 @@ export default async function LessonPage({
                   key={lesson.id}
                   lang={lang}
                   lessonId={lesson.id}
+                  timeLimitMinutes={lesson.minutes > 0 ? lesson.minutes : null}
                   nextHref={next ? lessonHref(next.id) : null}
                   questions={questions.map((q) => ({
                     id: q.id,
@@ -212,6 +225,14 @@ export default async function LessonPage({
                     loading: t.common.loading,
                     nextLesson: t.lesson.nextLesson,
                     certificate: t.certificate.title,
+                    start: t.quiz.start,
+                    timeLimit: t.quiz.timeLimit,
+                    minutesWord: t.quiz.minutesWord,
+                    questionsWord: t.quiz.questionsWord,
+                    timeLeft: t.quiz.timeLeft,
+                    timeUp: t.quiz.timeUp,
+                    timeExpired: t.quiz.timeExpired,
+                    startHint: t.quiz.startHint,
                   }}
                 />
               )}
@@ -262,6 +283,23 @@ export default async function LessonPage({
                     </button>
                   )}
                 </form>
+              )}
+
+              {canNote && (
+                <LessonNotes
+                  key={lesson.id}
+                  lessonId={lesson.id}
+                  initial={note?.body ?? ""}
+                  labels={{
+                    title: en.notesTitle,
+                    hint: en.notesHint,
+                    placeholder: en.notesPh,
+                    save: en.notesSave,
+                    saved: en.notesSaved,
+                    saving: en.notesSaving,
+                    error: en.notesError,
+                  }}
+                />
               )}
             </div>
           )}

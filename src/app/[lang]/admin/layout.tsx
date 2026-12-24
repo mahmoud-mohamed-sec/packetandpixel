@@ -5,6 +5,7 @@ import { getDictionary, hasLocale } from "@/lib/i18n";
 import { growth } from "@/lib/growth-i18n";
 import { sec } from "@/lib/security-i18n";
 import { promoText } from "@/lib/promo-i18n";
+import { extras } from "@/lib/extras-i18n";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -25,6 +26,8 @@ export default async function AdminLayout({
     { href: `/${lang}/admin/orders`, label: t.admin.orders },
     { href: `/${lang}/admin/promos`, label: promoText(lang).tab },
     { href: `/${lang}/admin/students`, label: t.admin.students },
+    { href: `/${lang}/admin/announcements`, label: extras(lang).tabAnnouncements },
+    { href: `/${lang}/admin/articles`, label: extras(lang).tabArticles },
     { href: `/${lang}/admin/security`, label: sec(lang).tab },
   ];
 

@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { getCourseById } from "@/lib/courses";
 import { promoText } from "@/lib/promo-i18n";
 import { formatDate, formatMoney, getDictionary, hasLocale, pick } from "@/lib/i18n";
-import { manualAccounts } from "@/lib/payments/config";
+import { manualAccounts, whatsappNumber } from "@/lib/payments/config";
 import { getOrder } from "@/lib/payments/orders";
 import { syncOrder } from "@/lib/payments/sync";
 
@@ -29,6 +29,15 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[i
   const status = order.status;
   const online = order.provider !== "manual";
   const accounts = manualAccounts();
+  const waText = [
+    lang === "ar" ? "أهلاً، دي صورة تحويل الدفع." : "Hi, here is my payment transfer.",
+    `${lang === "ar" ? "رقم الطلب" : "Order"}: ${order.id.slice(0, 8).toUpperCase()}`,
+    `${lang === "ar" ? "الكورس" : "Course"}: ${pick(course, "title", lang)}`,
+    `${lang === "ar" ? "المبلغ" : "Amount"}: ${formatMoney(order.amountCents, lang)}`,
+    `${lang === "ar" ? "الاسم" : "Name"}: ${user.name}`,
+    ...(order.phone ? [`${lang === "ar" ? "رقم التحويل منه" : "Transferred from"}: ${order.phone}`] : []),
+  ].join("\n");
+  const waHref = `https://wa.me/${whatsappNumber()}?text=${encodeURIComponent(waText)}`;
 
   const tone =
     status === "paid"
@@ -90,6 +99,7 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[i
               </div>
             )}
           </dl>
+          <p className="mt-3 text-sm text-muted">{t.pay.walletsNote}</p>
 
           <p className="mt-6 text-muted">{t.pay.manualAfter}</p>
           <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -115,6 +125,17 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[i
               </a>
             )}
           </div>
+          <div className="mt-6 border-t border-line pt-5">
+            <p className="text-sm text-muted">{t.pay.whatsappHint}</p>
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex h-12 items-center rounded-lg border border-line px-6 font-semibold hover:border-accent hover:text-accent"
+            >
+              {t.pay.sendWhatsapp}
+            </a>
+          </div>
         </section>
       )}
 
@@ -137,6 +158,12 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[i
             <dd className="ltr mt-0.5 font-mono">
               {order.promoCode} (-{formatMoney(order.discountCents, lang)})
             </dd>
+          </div>
+        )}
+        {order.phone && (
+          <div>
+            <dt className="text-muted">{t.pay.phone}</dt>
+            <dd className="ltr mt-0.5 text-start font-mono">{order.phone}</dd>
           </div>
         )}
         <div>
